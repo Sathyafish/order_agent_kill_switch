@@ -24,7 +24,7 @@
 - Alerts go to console and a log file only. Kill-switch alert fires once when a key first trips, then at most once per window while it stays blocked. `token_budget` alerts are throttled the same way: per key for the per-key budget, once per window for the global budget. 403 alerts are never suppressed. Alert failures are logged and never change the response.
 - The LLM call sets `max_tokens`. Agent tools are read-only.
 - Tests use a fake agent; no test calls a real LLM.
-- LLM config from env: `LLM_BASE_URL` (default `http://localhost:11434/v1`), `LLM_MODEL` (default `llama3.1`), `LLM_MAX_TOKENS` (default `300`).
+- LLM config from env: `LLM_BASE_URL` (default `http://localhost:11434/v1`), `LLM_MODEL` (default `llama3.1`), `LLM_MAX_TOKENS` (default `300`), `LLM_API_KEY` (default `not-needed`; Ollama ignores it, vLLM or a gateway may require a real one). The key is read only from the environment (optionally a git-ignored `.env`), never hard-coded, logged or returned in any response.
 
 ## Review focus
 
@@ -125,7 +125,7 @@
 
 **Interfaces:**
 - Consumes: `CustomerStore` from Task 1.
-- Produces: `@dataclass(frozen=True) class AgentResult: answer: str; tokens: int`; `class Agent(Protocol)` with `ask(self, question: str) -> AgentResult`; `class LlamaAgent` with `__init__(self, store: CustomerStore, base_url: str, model: str, max_tokens: int)` and `ask`; `def build_tools(store: CustomerStore) -> list` returning the two LangChain tools `get_customer(customer_id: str)` and `get_account(customer_id: str)` (each returns a JSON string, or `"not found"`); `class AgentUnavailable(Exception)` raised by `ask` on connection or API errors, carrying `tokens_used: int = 0`; `class TokenCeilingExceeded(Exception)` with `tokens_used: int`, raised by `ask` when cumulative tokens pass the per-request ceiling. `LlamaAgent.__init__` also takes `ceiling: int = 1500` and `max_steps: int = 4`; `AgentResult.tokens` is the total across all LLM calls in the request.
+- Produces: `@dataclass(frozen=True) class AgentResult: answer: str; tokens: int`; `class Agent(Protocol)` with `ask(self, question: str) -> AgentResult`; `class LlamaAgent` with `__init__(self, store: CustomerStore, base_url: str, model: str, max_tokens: int)` and `ask`; `def build_tools(store: CustomerStore) -> list` returning the two LangChain tools `get_customer(customer_id: str)` and `get_account(customer_id: str)` (each returns a JSON string, or `"not found"`); `class AgentUnavailable(Exception)` raised by `ask` on connection or API errors, carrying `tokens_used: int = 0`; `class TokenCeilingExceeded(Exception)` with `tokens_used: int`, raised by `ask` when cumulative tokens pass the per-request ceiling. `LlamaAgent.__init__` also takes `api_key: str = "not-needed"` (passed to `ChatOpenAI`) and `ceiling: int = 1500` and `max_steps: int = 4`; `AgentResult.tokens` is the total across all LLM calls in the request.
 
 - [ ] **Step 1: Write failing tests** (no network): `build_tools` returns two tools named `get_customer` and `get_account`; invoking `get_customer` with `C001` returns text containing the name; invoking with `C999` returns `"not found"`; `LlamaAgent.ask` raises `AgentUnavailable` when pointed at an unused local port (`http://127.0.0.1:9/v1`); the token-counting callback raises `TokenCeilingExceeded` once cumulative usage passes the ceiling (test the callback directly with synthetic usage, no network); the agent is configured with a step limit of 4 (assert on the configured value).
 - [ ] **Step 2: Run, expect FAIL.**

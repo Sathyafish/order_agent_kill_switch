@@ -64,12 +64,13 @@ Start a local Llama model (example with Ollama):
 ollama pull llama3.1
 ```
 
-Configuration (environment variables):
+Configuration (environment variables, or a git-ignored `.env` file; never commit your LLM key):
 
 | Variable | Default |
 |----------|---------|
 | `LLM_BASE_URL` | `http://localhost:11434/v1` |
 | `LLM_MODEL` | `llama3.1` |
+| `LLM_API_KEY` | `not-needed` (Ollama ignores it; set a real key if your vLLM or gateway requires one) |
 | `LLM_MAX_TOKENS` | `300` |
 | `REQUEST_TOKEN_CEILING` | `1500` |
 | `MAX_AGENT_STEPS` | `4` |
