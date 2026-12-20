@@ -38,7 +38,7 @@ flowchart LR
 
     LLM[["Self-hosted Llama<br/>Ollama or vLLM<br/>OpenAI-compatible endpoint"]]
     DB[("Mock customer and account data<br/>SQLite, data.py")]
-    ST["/stats<br/>allowed, blocked, tokens spent, estimated tokens saved"]
+    ST["/stats (sales only)<br/>allowed, blocked, tokens spent,<br/>estimated tokens saved,<br/>remaining key and global budget"]
 
     S --> G1
     P --> G1
@@ -106,6 +106,8 @@ sequenceDiagram
     U->>API: POST /ask (sales key)
     API->>KS: check_and_record(key)
     KS-->>API: allowed (1 of 5)
+    API->>TB: reserve(key, estimate + 1500)
+    TB-->>API: reserved
     API->>AG: ask(question)
     AG->>LL: prompt + tools
     LL-->>AG: tool call get_account(C001)
@@ -114,6 +116,7 @@ sequenceDiagram
     AG->>LL: tool result
     LL-->>AG: final answer
     AG-->>API: answer + token count
+    API->>TB: settle(reservation, actual tokens)
     API-->>U: 200 answer
 
     Note over U,DB: Scene 2: support user is denied
